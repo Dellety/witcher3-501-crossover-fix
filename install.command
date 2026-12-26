@@ -36,25 +36,29 @@ win_to_mac() {
 }
 
 found=()
-bottle_of=()   # parallel array: bottle directory (may be empty)
-add() { local r; r=$(resolve_game_dir "$1"); [ -n "$r" ] && found+=("$r"); return 0; }
+bottle_of=()   # parallel array: bottle directory for each hit (may be empty)
+# Only pair a path with a bottle when it really resolves to the game: with zsh,
+# "${(@f)$(find …)}" still yields one empty element when find prints nothing, so an
+# empty $1 must not count as a hit (v1.1 wrote the override into every bottle that
+# has a mapped but unmounted drive).
+add() { local r; r=$(resolve_game_dir "$1"); [ -n "$r" ] || return 0; found+=("$r"); bottle_of+=("$2"); return 0; }
 
 if [ -n "$1" ]; then
-  add "$1"
+  add "$1" ""
   [ ${#found[@]} -gt 0 ] || { echo "在 $1 下没有找到 bin/x64_dx12/witcher3.exe"; exit 1; }
 else
   echo "搜索《巫师 3》..."
   for b in "$bottles"/*(N/); do
     # 1. 瓶内 C 盘
     for exe in "${(@f)$(find "$b/drive_c" -path "*/bin/x64_dx12/witcher3.exe" 2>/dev/null)}"; do
-      add "$exe"; bottle_of+=("$b")
+      add "$exe" "$b"
     done
     # 2. 瓶映射的其他盘符(跳过 y:=家目录 和 z:=整盘)
     for dev in "$b"/dosdevices/[a-xA-X]:(N@); do
       [ "${dev:t}" = "c:" ] && continue
       case "${dev:A}" in /|"$HOME"|/Users|/System*) continue ;; esac
       for exe in "${(@f)$(find -L "$dev/" -maxdepth 9 -path "*/bin/x64_dx12/witcher3.exe" 2>/dev/null)}"; do
-        add "$exe"; bottle_of+=("$b")
+        add "$exe" "$b"
       done
     done
     # 3. Steam 库目录
@@ -62,7 +66,7 @@ else
       for lib in "${(@f)$(sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"/\1/p' "$vdf")}"; do
         mac=$(win_to_mac "$b" "$lib")
         [ -n "$mac" ] && [ -d "$mac/steamapps/common" ] || continue
-        for exe in "$mac"/steamapps/common/*/bin/x64_dx12/witcher3.exe(N); do add "$exe"; bottle_of+=("$b"); done
+        for exe in "$mac"/steamapps/common/*/bin/x64_dx12/witcher3.exe(N); do add "$exe" "$b"; done
       done
     done
   done
@@ -70,7 +74,7 @@ else
   for vol in /Volumes/*(N/); do
     [ "${vol:A}" = "/" ] && continue
     for exe in "${(@f)$(find "$vol" -maxdepth 9 -path "*/bin/x64_dx12/witcher3.exe" 2>/dev/null)}"; do
-      add "$exe"; bottle_of+=("")
+      add "$exe" ""
     done
   done
 fi

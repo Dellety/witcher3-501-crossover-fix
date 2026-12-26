@@ -1,9 +1,9 @@
-# The Witcher 3 Remastered 5.01 — CrossOver Black Screen Fix
-# 巫师 3 重制版 5.01 — CrossOver 黑屏修复
+# The Witcher 3 Remastered 5.01 / 5.02 — CrossOver Black Screen Fix
+# 巫师 3 重制版 5.01 / 5.02 — CrossOver 黑屏修复
 
-Fixes the black screen / hang on launch of **The Witcher 3: Wild Hunt — Remastered (patch 5.01)** on Macs running **CrossOver (D3DMetal backend)**. The original community fix ([tholtman1-del/witcher3-crossover-fix](https://github.com/tholtman1-del/witcher3-crossover-fix)) only covers 5.00b and stops working on 5.01; this patch rebuilds the hooking mechanism and additionally fixes four issues that 5.01 exposed.
+Fixes the black screen / hang on launch of **The Witcher 3: Wild Hunt — Remastered (patch 5.01 / 5.02)** on Macs running **CrossOver (D3DMetal backend)**. The original community fix ([tholtman1-del/witcher3-crossover-fix](https://github.com/tholtman1-del/witcher3-crossover-fix)) only covers 5.00b and stops working on 5.01; this patch rebuilds the hooking mechanism and additionally fixes four issues that 5.01 exposed. 5.02 (released 2026-11-26) works with the same v1.1 proxies unchanged — re-run `install.command` after the update.
 
-修复《巫师 3:狂猎 重制版》(**5.01 补丁**)在 Mac 的 **CrossOver(D3DMetal 后端)**下启动黑屏/卡死的问题。原社区补丁([tholtman1-del/witcher3-crossover-fix](https://github.com/tholtman1-del/witcher3-crossover-fix))只支持 5.00b,在 5.01 上失效;本补丁重做了挂钩方式,并修复了 5.01 暴露出的四层问题。
+修复《巫师 3:狂猎 重制版》(**5.01 / 5.02 补丁**)在 Mac 的 **CrossOver(D3DMetal 后端)**下启动黑屏/卡死的问题。原社区补丁([tholtman1-del/witcher3-crossover-fix](https://github.com/tholtman1-del/witcher3-crossover-fix))只支持 5.00b,在 5.01 上失效;本补丁重做了挂钩方式,并修复了 5.01 暴露出的四层问题。5.02(2026-11-26 发布)用同一份 v1.1 代理即可 —— 更新后重跑一次 `install.command`。
 
 ---
 
@@ -14,9 +14,9 @@ Fixes the black screen / hang on launch of **The Witcher 3: Wild Hunt — Remast
 | Mac | MacBook Pro (Mac17,9), **Apple M5 Pro**, 48 GB RAM |
 | macOS | **27.0.1** (Build 26A434), Apple Silicon (arm64) |
 | CrossOver | **26.3** (D3DMetal / DXMT graphics backend, bottle "Steam") |
-| Game | The Witcher 3: Wild Hunt — Remastered, **patch 5.01**, Steam (GOG should work too, untested) |
-| Result / 结果 | Game runs and is playable / 游戏可正常启动并游玩 |
-| Not working / 不可用 | In-game FSR is a dummy placeholder (keep it off); in-game DLSS cannot be unlocked via CrossOver's MetalFX layer (verified, see Known limitations) / 游戏内 FSR 为占位(保持关闭);DLSS 无法通过 CrossOver 的 MetalFX 层解锁(已实测,见"已知限制") |
+| Game | The Witcher 3: Wild Hunt — Remastered, **patch 5.01** (v1.1) and **patch 5.02** (Steam `buildid` 26940956, `witcher3.exe` dated 2026-11-25), Steam (GOG should work too, untested) |
+| Result / 结果 | **5.01** and **5.02**: Game runs and is playable / 游戏可正常启动并游玩 (5.02 verified 2026-12-26 / 5.02 于 2026-12-26 验证) |
+| Not working / 不可用 | In-game FSR is a dummy placeholder (keep it off); in-game DLSS cannot be unlocked via CrossOver's MetalFX layer (verified, see Known limitations); Intel XeSS Frame Generation must stay off / 游戏内 FSR 为占位(保持关闭);DLSS 无法通过 CrossOver 的 MetalFX 层解锁(已实测,见"已知限制");Intel XeSS 帧生成必须保持关闭 |
 
 ---
 
@@ -25,7 +25,7 @@ Fixes the black screen / hang on launch of **The Witcher 3: Wild Hunt — Remast
 ### Requirements
 
 - CrossOver 26.x with the **D3DMetal** graphics backend (default for new bottles)
-- The Witcher 3 Remastered updated to **5.01**, not running during installation
+- The Witcher 3 Remastered updated to **5.01 or 5.02**, not running during installation
 - Apple Silicon Mac
 
 ### Install
@@ -39,7 +39,7 @@ What it does:
 |---|---|
 | Replace `bin/x64_dx12/amd_fidelityfx_loader_dx12.dll` with our FFX proxy (the real loader is kept as `..._orig.dll`) | See "What it fixes" #2–4 |
 | Add `bin/x64_dx12/d3d12.dll` (our d3d12 proxy) | See "What it fixes" #1 + device vtable hooking |
-| Create symlink `bin/x64 -> x64_dx12` | CrossOver redirects the launch path to the non-existent `bin\x64` (the DX11 path that 5.x no longer ships) |
+| Create symlink `bin/x64 -> x64_dx12` | `d3d12.dll` is still requested through the old `bin\x64` folder (the DX11 path that 5.x no longer ships) — on 5.02 the exe runs from `bin\x64_dx12`, yet the proxy log shows `self = ...\bin\x64\d3d12.dll` |
 | Add bottle registry override `HKCU\Software\Wine\DllOverrides` → `d3d12 = native,builtin` | **Critical**: CrossOver forces the game onto the builtin d3d12; without this override the proxy DLL in the game folder is silently ignored |
 | (untouched) `D3DM_ENABLE_METALFX` in the bottle config | DLSS/MetalFX experiment flag, left alone — see Known limitations |
 
@@ -68,6 +68,7 @@ Log excerpt from a healthy boot: `streamout entries=3 → SKIPPED`.
 
 - **In-game FSR is a dummy placeholder.** The game requires "at least one FFX version exists" to boot (see fix #3), so the option always appears, but selecting it does nothing real. Keep it off.
 - **In-game DLSS cannot be unlocked** via CrossOver's MetalFX layer (`D3DM_ENABLE_METALFX=1`): tested — the game runs fine with it enabled (after the hook-race fix), but the DLSS option stays grey. Pursue image quality with the game's own AA/sharpening settings.
+- **Intel XeSS Frame Generation does not work** here (5.02, CrossOver 26.3) — leave it off in Postprocessing. If it got switched on, set `XessFrameGeneration=false` in `Documents/The Witcher 3/dx12user.settings` (with the game closed).
 - Rejecting the poison pipeline means one in-game visual effect may be missing (same as the upstream patch).
 
 ### Troubleshooting
@@ -81,7 +82,7 @@ CX_BOTTLE=Steam /Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin
 
 **Verify the proxies are active** → each launch rewrites `drive_c/users/crossover/ffxproxy.log` and `d3d12proxy.log` inside the bottle. A healthy boot shows `hooked D3D12 device` and dozens of paired `CreateGraphicsPipelineState ... hr=0x00000000` lines within a minute. Warning sign: tens of thousands of pipeline creations with no `hr=` lines (hook cycle) — if you ever see that, please open an issue.
 
-**After a game update or Steam "verify integrity of files"** → run `install.command` again (the real loader gets restored by Steam and needs to be re-shelved as `_orig.dll`).
+**After a game update or Steam "verify integrity of files"** → run `install.command` again (the real loader gets restored by Steam and needs to be re-shelved as `_orig.dll`). To tell which patch you have, look at `"buildid"` in `steamapps/appmanifest_292030.acf`: 5.02 is `26940956`.
 
 ### Repository layout & source
 
@@ -118,7 +119,7 @@ Both proxies perform no network access; logs go to the bottle's user directory. 
 ### 环境要求
 
 - CrossOver 26.x,图形后端为 **D3DMetal**(新建瓶的默认值)
-- 《巫师 3 重制版》已更新到 **5.01**,安装补丁时游戏未在运行
+- 《巫师 3 重制版》已更新到 **5.01 或 5.02**,安装补丁时游戏未在运行
 - Apple Silicon 的 Mac
 
 ### 安装
@@ -132,7 +133,7 @@ Both proxies perform no network access; logs go to the bottle's user directory. 
 |---|---|
 | 用本补丁的 FFX 代理替换 `bin/x64_dx12/amd_fidelityfx_loader_dx12.dll`(真实 loader 保留为 `..._orig.dll`) | 见"修了什么" #2–4 |
 | 新增 `bin/x64_dx12/d3d12.dll`(本补丁的 d3d12 代理) | 见"修了什么" #1 + 设备虚表挂钩 |
-| 创建符号链接 `bin/x64 -> x64_dx12` | CrossOver 会把启动路径重定向到不存在的 `bin\x64`(5.x 已不再附带的 DX11 版路径) |
+| 创建符号链接 `bin/x64 -> x64_dx12` | 游戏仍会从旧的 `bin\x64` 目录(5.x 已不再附带的 DX11 版路径)请求 `d3d12.dll`——5.02 上 exe 从 `bin\x64_dx12` 运行,但代理日志里是 `self = ...\bin\x64\d3d12.dll` |
 | 瓶注册表写入 `HKCU\Software\Wine\DllOverrides` → `d3d12 = native,builtin` | **关键**:CrossOver 默认强制游戏用 builtin d3d12,不写这条,游戏目录里的代理 DLL 会被静默忽略 |
 | (不修改)瓶配置里的 `D3DM_ENABLE_METALFX` | DLSS/MetalFX 实验开关,默认不动,见"已知限制" |
 
@@ -161,6 +162,7 @@ Both proxies perform no network access; logs go to the bottle's user directory. 
 
 - **游戏内 FSR 选项是占位的。** 游戏需要"至少存在一个 FFX 版本"才能启动(见修复 #3),所以选项永远会出现,但选了没有真实升频。请保持关闭。
 - **游戏内 DLSS 无法解锁**:实测 CrossOver 的 MetalFX 层(`D3DM_ENABLE_METALFX=1`)——开启后游戏运行正常(在钩子赛跑修复之后),但 DLSS 选项仍是灰色。追求画质请用游戏自带的抗锯齿/锐化设置。
+- **Intel XeSS 帧生成不可用**(5.02、CrossOver 26.3)——请在后期处理里保持关闭。如果不小心打开了:关掉游戏,把 `Documents/The Witcher 3/dx12user.settings` 里的 `XessFrameGeneration` 改成 `false`。
 - 拒绝毒管线意味着游戏内某个视觉特效可能缺失(与原补丁相同)。
 
 ### 排错
@@ -174,7 +176,7 @@ CX_BOTTLE=Steam /Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin
 
 **确认代理在跑** → 每次启动都会重写瓶内 `drive_c/users/crossover/ffxproxy.log` 和 `d3d12proxy.log`。健康启动会在一分钟内出现 `hooked D3D12 device` 和几十条成对的 `CreateGraphicsPipelineState ... hr=0x00000000`。危险信号:几万条管线创建但没有 `hr=` 行(钩子成环)——如果看到这种日志请开 issue。
 
-**游戏更新或 Steam"验证文件完整性"之后** → 重跑一次 `install.command`(Steam 会还原真实 loader,需要重新保留为 `_orig.dll`)。
+**游戏更新或 Steam"验证文件完整性"之后** → 重跑一次 `install.command`(Steam 会还原真实 loader,需要重新保留为 `_orig.dll`)。想知道自己是哪个补丁版本,看 `steamapps/appmanifest_292030.acf` 里的 `"buildid"`:5.02 是 `26940956`。
 
 ### 目录结构与源码
 
